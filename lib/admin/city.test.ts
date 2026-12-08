@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pickCity, slugify, validateCity } from './city'
+import { cleanSlugInput, pickCity, slugify, validateCity } from './city'
 
 describe('pickCity', () => {
   it('honours a valid requested slug', () => expect(pickCity(['ahmedabad', 'surat'], 'ahmedabad')).toBe('ahmedabad'))
@@ -18,6 +18,20 @@ describe('slugify', () => {
     ['Pune--Camp', 'pune-camp'],
     ['Bengaluru!', 'bengaluru'],
   ])('%s -> %s', (name, slug) => expect(slugify(name)).toBe(slug))
+})
+
+describe('cleanSlugInput', () => {
+  it.each([
+    ['Navi Mumbai', 'navi-mumbai'],
+    ['navi-', 'navi-'],
+    ['-Pune', 'pune'],
+    ['New  Delhi!', 'new-delhi-'],
+  ])('%s -> %s', (typed, slug) => expect(cleanSlugInput(typed)).toBe(slug))
+  it('is always valid once slugified on save', () => {
+    for (const typed of ['Navi Mumbai ', 'navi-', 'A--B']) {
+      expect(() => validateCity({ name: 'X', slug: slugify(cleanSlugInput(typed)), status: 'active' })).not.toThrow()
+    }
+  })
 })
 
 describe('validateCity', () => {

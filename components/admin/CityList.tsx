@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createCity, deleteCity, updateCity } from '@/app/actions/cities'
-import { slugify, type CityStatus } from '@/lib/admin/city'
+import { cleanSlugInput, slugify, type CityStatus } from '@/lib/admin/city'
 import SidePanel from './SidePanel'
 import { Button, EmptyState, Field, Input } from './ui'
 import { useToast } from './Toast'
@@ -58,9 +58,9 @@ export default function CityList({ cities }: { cities: AdminCity[] }) {
   async function save() {
     setBusy('save'); setError('')
     try {
-      const input = { name: form.name, slug: form.slug, status: form.status }
-      if (openId === 'new') await createCity(input)
-      else if (shown) await updateCity(shown.id, input)
+      const input = { name: form.name, slug: slugify(form.slug), status: form.status }
+      const result = openId === 'new' ? await createCity(input) : shown ? await updateCity(shown.id, input) : {}
+      if (result.error) { setError(result.error); return }
       toast('Saved')
       router.refresh()
       setOpenId(null)
@@ -75,7 +75,8 @@ export default function CityList({ cities }: { cities: AdminCity[] }) {
     if (!shown || !window.confirm(`Delete ${shown.name}? This can't be undone.`)) return
     setBusy('delete'); setError('')
     try {
-      await deleteCity(shown.id)
+      const result = await deleteCity(shown.id)
+      if (result.error) { setError(result.error); return }
       toast('Deleted')
       router.refresh()
       setOpenId(null)
@@ -146,7 +147,7 @@ export default function CityList({ cities }: { cities: AdminCity[] }) {
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value, slug: f.slugTouched ? f.slug : slugify(e.target.value) }))} />
           </Field>
           <Field label="Slug" htmlFor="c-slug" hint={`Used in links: /${form.slug || 'city-name'}. Changing it breaks old links.`}>
-            <Input id="c-slug" value={form.slug} onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value, slugTouched: true }))} />
+            <Input id="c-slug" value={form.slug} onChange={(e) => setForm((f) => ({ ...f, slug: cleanSlugInput(e.target.value), slugTouched: true }))} />
           </Field>
           <Field label="Status">
             <div className="inline-flex overflow-hidden rounded-lg border border-warm-200" role="radiogroup" aria-label="Status">
