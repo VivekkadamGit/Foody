@@ -18,6 +18,11 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+/** While typing: "Navi Mumbai" → "navi-mumbai". Keeps a trailing dash so the next word can follow; slugify trims it on save. */
+export function cleanSlugInput(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '')
+}
+
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 export function validateCity(input: { name: unknown; slug: unknown; status: unknown }): {
